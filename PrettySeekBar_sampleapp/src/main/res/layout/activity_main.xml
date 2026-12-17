@@ -31,6 +31,6 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="@dimen/fab_margin"
         android:src="@android:drawable/ic_media_play"
-        android:onClick="playback"/>
+        />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

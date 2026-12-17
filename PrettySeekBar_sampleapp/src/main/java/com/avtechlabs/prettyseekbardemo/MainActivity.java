@@ -1,198 +1,96 @@
 package com.avtechlabs.prettyseekbardemo;
 
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.media.MediaMetadataRetriever;
 import android.media.MediaPlayer;
-import android.net.Uri;
 import android.os.Bundle;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
-import android.util.Log;
-import android.view.MotionEvent;
-import android.view.View;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.widget.TextView;
-import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
 
 import com.avtechlabs.prettyseekbar.PrettySeekBar;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
-import java.io.IOException;
+import java.util.Locale;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements PrettySeekBar.OnPrettySeekBarChangeListener {
+    private MediaPlayer player;
+    private PrettySeekBar dial;
+    private FloatingActionButton fab;
+    private TextView elapsed;
+    private int durationMs, displayedSeconds = -1;
+    private boolean resumeAfterSeek;
 
-    MediaPlayer player;
-    FloatingActionButton fab;
-    MediaMetadataRetriever songMetaData;
-    Uri mediapath;
-    byte[] albumArt;
-    TextView songName, songDuration;
-    PrettySeekBar prettySeekBar;
-    int duration;
-    boolean update, playing = false;
-    Thread progressThread = null;
-    ProgressUpdater progressUpdater = null;
+    private final Runnable refresh = new Runnable() {
+        @Override public void run() {
+            int position = player.getCurrentPosition();
+            dial.setProgressFraction(position / (float) durationMs);
+            showTime(position);
+            if (player.isPlaying()) dial.postDelayed(this, 50);
+        }
+    };
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
         setContentView(R.layout.activity_main);
-        Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
-        setSupportActionBar(toolbar);
-
-        fab = (FloatingActionButton) findViewById(R.id.fab);
-        songName = (TextView)findViewById(R.id.textViewSongName);
-        songDuration = (TextView)findViewById(R.id.textViewDuration);
-        prettySeekBar = (PrettySeekBar)findViewById(R.id.prettySeekBar);
+        setSupportActionBar(findViewById(R.id.toolbar));
+        fab = findViewById(R.id.fab);
+        elapsed = findViewById(R.id.textViewDuration);
+        dial = findViewById(R.id.prettySeekBar);
         player = MediaPlayer.create(this, R.raw.gangnam);
-        int sleepTime = prettySeekBar.setMaxProgress(60);
-        //Toast.makeText(this, player.getDuration() / 1000 + " seconds total progress..", Toast.LENGTH_LONG).show();
-        //Toast.makeText(this, sleepTime + " seconds before progress..", Toast.LENGTH_LONG).show();
-
-        mediapath = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.gangnam);
-        songMetaData = new MediaMetadataRetriever();
-        songMetaData.setDataSource(this, mediapath);
-        songName.setText("PrettySeekBar Demo");
-        albumArt = songMetaData.getEmbeddedPicture();
-        Bitmap songImage = BitmapFactory.decodeByteArray(albumArt, 0, albumArt.length);
-        //prettySeekBar.setImageResource(songImage);
-
-        prettySeekBar.setOnPrettySeekBarChangeListener(new PrettySeekBar.OnPrettySeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(PrettySeekBar prettySeekBar, int progress, boolean touched) {
-
-                if(touched){
-                    //Toast.makeText(getApplicationContext(), progress + "", Toast.LENGTH_LONG).show();
-                    Log.d("Adhithyan", progress + "");
-                    player.pause();
-                    playing = false;
-                    if(player != null)
-                        player.seekTo(progress * 1000);
-
-                    updateDuration(progress);
-                    if(progressUpdater != null)
-                        progressUpdater.setLoopVariable(progress);
-                    playing = true;
-                    player.start();
-                }
-
-            }
-
-            @Override
-            public void onStartTrackingTouch(PrettySeekBar seekBar) {
-
-            }
-
-            @Override
-            public void onStopTrackingTouch(PrettySeekBar seekBar) {
-
-            }
+        durationMs = player.getDuration();
+        dial.setMaxProgress(Math.round(durationMs / 1000f));
+        dial.setOnPrettySeekBarChangeListener(this);
+        fab.setOnClickListener(v -> setPlaying(!player.isPlaying()));
+        player.setOnCompletionListener(mp -> {
+            setPlaying(false);
+            dial.setProgressFraction(1f);
+            showTime(durationMs);
         });
-
     }
 
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        // Inflate the menu; this adds items to the action bar if it is present.
-        getMenuInflater().inflate(R.menu.menu_main, menu);
-        return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        // Handle action bar item clicks here. The action bar will
-        // automatically handle clicks on the Home/Up button, so long
-        // as you specify a parent activity in AndroidManifest.xml.
-        int id = item.getItemId();
-
-        //noinspection SimplifiableIfStatement
-        if (id == R.id.action_settings) {
-            return true;
-        }
-
-        return super.onOptionsItemSelected(item);
-    }
-
-    public void playback(View v){
-        if(player.isPlaying()){
-            player.pause();
-            fab.setImageResource(android.R.drawable.ic_media_play);
-
-            prettySeekBar.pauseProgress();
-            playing = false;
-
-        }else{
+    private void setPlaying(boolean playing) {
+        dial.removeCallbacks(refresh);
+        if (playing) {
             player.start();
-            fab.setImageResource(android.R.drawable.ic_media_pause);
-            playing = true;
-
-            if(progressThread == null){
-                progressUpdater = new ProgressUpdater(player.getDuration());
-                progressThread = new Thread(progressUpdater);
-                progressThread.start();
-            }
-            prettySeekBar.makeProgress();
-
+            dial.post(refresh);
+        } else if (player.isPlaying()) {
+            player.pause();
         }
+        fab.setImageResource(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play);
     }
 
-    public void updateDuration(final int durationInSeconds){
-        this.update = update;
-
-        final int minutes = durationInSeconds / 60;
-        final int seconds = durationInSeconds % 60;
-
-        final String preMinutes, preSeconds;
-
-        preMinutes = (minutes < 10) ? "0" : "";
-        preSeconds = (seconds < 10) ? "0" : "";
-
-        runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    songDuration.setText(preMinutes + minutes + ":" + preSeconds + seconds);
-
-
-
-                    if(duration == player.getDuration() / 1000){
-                        fab.setImageResource(android.R.drawable.ic_media_play);
-                    }
-                }
-        });
-
+    private void showTime(int millis) {
+        int seconds = millis / 1000;
+        if (seconds == displayedSeconds) return;
+        displayedSeconds = seconds;
+        elapsed.setText(String.format(Locale.getDefault(), "%02d:%02d", seconds / 60, seconds % 60));
     }
 
-    class ProgressUpdater implements Runnable{
-        int duration, i;
-        public ProgressUpdater(int duration){
-            this.duration = duration;
-            this.i = 0;
-        }
-
-        @Override
-        public void run() {
-            for(; i<duration; i++){
-
-                try {
-                    while(!playing)
-                        Thread.sleep(1000);
-
-                updateDuration(i);
-                Thread.sleep(1000);
-
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-
-            }
-        }
-
-        public void setLoopVariable(int i){
-            this.i = i;
-        }
+    @Override public void onStartTrackingTouch(PrettySeekBar bar) {
+        resumeAfterSeek = player.isPlaying();
+        setPlaying(false);
     }
 
+    @Override public void onProgressChanged(PrettySeekBar bar, int seconds, boolean touched) {
+        showTime(Math.round(bar.getProgressFraction() * durationMs));
+    }
 
+    @Override public void onStopTrackingTouch(PrettySeekBar bar) {
+        int position = Math.round(bar.getProgressFraction() * durationMs);
+        player.seekTo(position);
+        showTime(position);
+        if (resumeAfterSeek) setPlaying(true);
+    }
+
+    @Override protected void onStop() {
+        resumeAfterSeek = false;
+        setPlaying(false);
+        super.onStop();
+    }
+
+    @Override protected void onDestroy() {
+        dial.removeCallbacks(refresh);
+        player.release();
+        super.onDestroy();
+    }
 }
