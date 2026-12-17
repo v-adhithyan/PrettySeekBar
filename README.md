@@ -52,6 +52,8 @@ dependencies {
 
 Circles are round by default. Add `pretty:distortCircles="true"` to the view for the sample’s slightly irregular outline. The breathing layers, progress arc, and touch target follow the same shape.
 
+The sample also sets `pretty:fillProgressBand="true"`. The elapsed portion fills clockwise with the background color across the full band. Leave this off for the original thin arc and marker. Both styles support dragging. The sample places a separate play/pause button over the center and shows elapsed time below the dial.
+
 ### Drive the progress arc
 
 For a standalone timer, set the duration in seconds (default 100). Pausing the arc leaves the breathing animation running.

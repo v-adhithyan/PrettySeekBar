@@ -1,5 +1,6 @@
 <resources>
     <declare-styleable name="PrettySeekBar">
+        <attr name="fillProgressBand" format="boolean"/>
         <attr name="distortCircles" format="boolean"/>
         <attr name="maxProgress" format="integer"/>
         <attr name="outerCircleFillColor" format="color"/>

@@ -2,19 +2,20 @@ package com.avtechlabs.prettyseekbardemo;
 
 import android.media.MediaPlayer;
 import android.os.Bundle;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.avtechlabs.prettyseekbar.PrettySeekBar;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
+
 
 import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity implements PrettySeekBar.OnPrettySeekBarChangeListener {
     private MediaPlayer player;
     private PrettySeekBar dial;
-    private FloatingActionButton fab;
+    private ImageButton playback;
     private TextView elapsed;
     private int durationMs, displayedSeconds = -1;
     private boolean resumeAfterSeek;
@@ -33,14 +34,14 @@ public class MainActivity extends AppCompatActivity implements PrettySeekBar.OnP
         super.onCreate(state);
         setContentView(R.layout.activity_main);
         setSupportActionBar(findViewById(R.id.toolbar));
-        fab = findViewById(R.id.fab);
+        playback = findViewById(R.id.playback);
         elapsed = findViewById(R.id.textViewDuration);
         dial = findViewById(R.id.prettySeekBar);
         player = MediaPlayer.create(this, R.raw.gangnam);
         durationMs = player.getDuration();
         dial.setMaxProgress(Math.round(durationMs / 1000f));
         dial.setOnPrettySeekBarChangeListener(this);
-        fab.setOnClickListener(v -> setPlaying(!player.isPlaying()));
+        playback.setOnClickListener(v -> setPlaying(!player.isPlaying()));
         player.setOnCompletionListener(mp -> {
             setPlaying(false);
             dial.setProgressFraction(1f);
@@ -56,7 +57,8 @@ public class MainActivity extends AppCompatActivity implements PrettySeekBar.OnP
         } else if (player.isPlaying()) {
             player.pause();
         }
-        fab.setImageResource(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play);
+        playback.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
+        playback.setContentDescription(getString(playing ? R.string.pause : R.string.play));
     }
 
     private void showTime(int millis) {

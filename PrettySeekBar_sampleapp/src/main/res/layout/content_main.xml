@@ -1,49 +1,46 @@
-<?xml version="1.0" encoding="utf-8"?>
-
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:pretty="http://schemas.android.com/apk/res-auto"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingBottom="@dimen/activity_vertical_margin"
-    android:paddingLeft="@dimen/activity_horizontal_margin"
-    android:paddingRight="@dimen/activity_horizontal_margin"
-    android:paddingTop="@dimen/activity_vertical_margin"
-    app:layout_behavior="@string/appbar_scrolling_view_behavior"
-    tools:context="com.avtechlabs.prettyseekbardemo.MainActivity"
-    tools:showIn="@layout/activity_main">
+    android:orientation="vertical"
+    android:gravity="center_horizontal"
+    app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
-    <com.avtechlabs.prettyseekbar.PrettySeekBar
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:id="@+id/prettySeekBar"
-        pretty:distortCircles="true"
-        pretty:outerCircleFillColor="@color/white"
-        pretty:innerCircleFillColor="#FFFFFF"
-        />
+    <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1.7"
+        android:layout_marginStart="32dp"
+        android:layout_marginEnd="32dp">
+
+        <com.avtechlabs.prettyseekbar.PrettySeekBar
+            android:id="@+id/prettySeekBar"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:distortCircles="true"
+            app:fillProgressBand="true"
+            app:outerCircleFillColor="@color/white"
+            app:innerCircleFillColor="@color/white" />
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/playback"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_gravity="center"
+            android:background="@android:color/transparent"
+            android:contentDescription="@string/play"
+            app:srcCompat="@drawable/ic_play" />
+    </FrameLayout>
 
     <TextView
+        android:id="@+id/textViewDuration"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textAppearance="?android:attr/textAppearanceMedium"
-        android:text="@string/app_name"
-        android:textColor="@color/white"
-        android:textAlignment="center"
-        android:textStyle="bold"
-        android:id="@+id/textViewSongName"
-        android:layout_alignParentTop="true"
-        android:layout_centerHorizontal="true" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textAppearance="?android:attr/textAppearanceSmall"
         android:text="00:00"
         android:textColor="@color/white"
-        android:textStyle="bold"
-        android:id="@+id/textViewDuration"
-        android:layout_below="@+id/textViewSongName"
-        android:layout_centerHorizontal="true" />
+        android:textSize="20sp" />
 
-</RelativeLayout>
+    <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+</LinearLayout>

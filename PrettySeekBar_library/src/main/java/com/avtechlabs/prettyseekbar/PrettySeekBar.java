@@ -22,7 +22,7 @@ public class PrettySeekBar extends View {
     public boolean mEnabled = true;
     private OnPrettySeekBarChangeListener listener;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final boolean distortCircles;
+    private final boolean distortCircles, fillProgressBand;
     private final Path outline = new Path();
     private final Path arc = new Path();
     private final RectF ring = new RectF();
@@ -39,6 +39,7 @@ public class PrettySeekBar extends View {
         density = getResources().getDisplayMetrics().density;
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.PrettySeekBar);
         try {
+            fillProgressBand = a.getBoolean(R.styleable.PrettySeekBar_fillProgressBand, false);
             distortCircles = a.getBoolean(R.styleable.PrettySeekBar_distortCircles, false);
             outerColor = a.getColor(R.styleable.PrettySeekBar_outerCircleFillColor, 0xff000000);
             innerColor = a.getColor(R.styleable.PrettySeekBar_innerCircleFillColor, 0xffffffff);
@@ -107,12 +108,46 @@ public class PrettySeekBar extends View {
         canvas.translate(cx, cy);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(outerColor);
-        paint.setAlpha(45);
-        drawLayer(canvas, 1.06f + 0.17f * breath);
+        float progress = progressAt(now);
+        float outerScale = 1.06f + 0.17f * breath;
+        if (fillProgressBand) {
+            drawBand(canvas, progress, outerScale);
+        } else {
+            paint.setAlpha(45);
+            drawLayer(canvas, outerScale);
+        }
         paint.setColor(innerColor);
         drawLayer(canvas, 0.76f + 0.16f * breath);
+        if (!fillProgressBand) drawPointer(canvas, progress, r, stroke);
 
-        float progress = progressAt(now);
+        canvas.restore();
+        if (!isInEditMode()) {
+            if (android.os.Build.VERSION.SDK_INT >= 16) postInvalidateOnAnimation();
+            else postInvalidateDelayed(16);
+        }
+    }
+
+    private void drawBand(Canvas canvas, float progress, float scale) {
+        // Leave a faint touch target under the elapsed sector, even at completion.
+        paint.setAlpha(16);
+        drawLayer(canvas, scale);
+        if (progress >= 1f) return;
+        paint.setAlpha(62);
+        canvas.save();
+        if (progress > 0f) {
+            float bound = radius() * 1.5f;
+            ring.set(-bound, -bound, bound, bound);
+            arc.rewind();
+            arc.moveTo(0, 0);
+            arc.arcTo(ring, -90f + 360f * progress, 360f * (1f - progress));
+            arc.close();
+            canvas.clipPath(arc);
+        }
+        drawLayer(canvas, scale);
+        canvas.restore();
+    }
+
+    private void drawPointer(Canvas canvas, float progress, float r, float stroke) {
         ring.set(-r, -r, r, r);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(stroke);
@@ -132,12 +167,6 @@ public class PrettySeekBar extends View {
         float tip = radiusAt(angle);
         canvas.drawCircle(tip * (float) Math.sin(angle), -tip * (float) Math.cos(angle),
                 stroke * (tracking ? 1.6f : 1.1f), paint);
-
-        canvas.restore();
-        if (!isInEditMode()) {
-            if (android.os.Build.VERSION.SDK_INT >= 16) postInvalidateOnAnimation();
-            else postInvalidateDelayed(16);
-        }
     }
 
     public void setOnPrettySeekBarChangeListener(OnPrettySeekBarChangeListener listener) {
@@ -188,7 +217,9 @@ public class PrettySeekBar extends View {
         double distance = Math.hypot(dx, dy);
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
-            if (!mEnabled || !isEnabled() || Math.abs(distance - radiusAt(Math.atan2(dx, -dy))) > 24 * density)
+            float target = radiusAt(Math.atan2(dx, -dy));
+            float tolerance = fillProgressBand ? Math.max(24 * density, target * 0.25f) : 24 * density;
+            if (!mEnabled || !isEnabled() || Math.abs(distance - target) > tolerance)
                 return false;
             initialFraction = fraction = getProgressFraction();
             tracking = true;
