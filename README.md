@@ -9,6 +9,14 @@
 
 Simple, minimalistic circular seekbar library with animation for android, inspired from analog clock. It can be used for stopwatches and audio players. Free and Open source.
 
+# Run the sample
+
+Open the repository root in Android Studio with Android SDK Platform 36 installed.
+Use the Gradle wrapper with Android Studio’s bundled JDK 25 or JDK 21 and let Gradle sync.
+Select `PrettySeekBar_sampleapp`, choose a device or emulator running API 19 or higher, and click **Run**.
+
+To build from the command line, run `./gradlew :PrettySeekBar_sampleapp:assembleDebug`.
+
 # Demo
 
 ![sample screenshot](https://raw.githubusercontent.com/v-adhithyan/PrettySeekBar/master/screen-capture/demo.gif)
