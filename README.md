@@ -9,16 +9,17 @@ PrettySeekBar is a circular Android seek bar for audio players and timers. Drag 
 
 ## 2016 vs. 2026
 
-![The 2016 clock hand on the left and the 2026 breathing circles with a clockwise progress arc on the right](screen-capture/comparison.gif)
+![2016 clock hand and corner play button beside the 2026 breathing progress band with centered playback controls and a timer below](screen-capture/comparison.gif)
 
 The idea came from Headspace’s meditation player. The [original 2016 demo](screen-capture/demo.gif) used a moving clock hand. Ten years later, the Java custom view still draws the dial on an Android Canvas, but the breathing animation and playback progress now run independently.
 
 | Feature | 2016 | 2026 |
 | --- | --- | --- |
 | Breathing | Each redraw changed the radius by one pixel. Dragging triggered extra redraws and sped up the pulse. | A cosine curve uses elapsed time to expand for three seconds and contract for three seconds, easing into each turn. |
-| Progress | A hand pointed from the center to the current position. | An arc fills clockwise from twelve o’clock. Its tip marks the current position. |
-| Seeking | The view searched 360 points for one close to your finger. | The ring stays still as the circles breathe. The view uses `atan2` to turn a tap or drag into an angle. |
-| Audio sync | The demo assumed a 60-second track and counted time separately from the player. | The arc and elapsed time follow the player’s actual position and track duration. |
+| Progress | A hand pointed from the center to the current position. | The full width of the outer band fills clockwise from twelve o’clock as the audio plays. |
+| Controls | The play button sat in the bottom corner, with the timer above the dial. | Tap the center to play or pause. The timer sits below the dial. |
+| Seeking | The view searched 360 points for one close to your finger. | The view uses `atan2` to turn a tap or drag into an angle. |
+| Audio sync | The demo assumed a 60-second track and counted time separately from the player. | The progress band and elapsed time follow the player’s actual position and track duration. |
 
 ## Run the sample
 
