@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
@@ -21,6 +22,9 @@ public class PrettySeekBar extends View {
     public boolean mEnabled = true;
     private OnPrettySeekBarChangeListener listener;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final boolean distortCircles;
+    private final Path outline = new Path();
+    private final Path arc = new Path();
     private final RectF ring = new RectF();
     private final int outerColor, innerColor;
     private final float density;
@@ -35,6 +39,7 @@ public class PrettySeekBar extends View {
         density = getResources().getDisplayMetrics().density;
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.PrettySeekBar);
         try {
+            distortCircles = a.getBoolean(R.styleable.PrettySeekBar_distortCircles, false);
             outerColor = a.getColor(R.styleable.PrettySeekBar_outerCircleFillColor, 0xff000000);
             innerColor = a.getColor(R.styleable.PrettySeekBar_innerCircleFillColor, 0xffffffff);
             maxSeconds = Math.max(1, a.getInt(R.styleable.PrettySeekBar_maxProgress, 100));
@@ -48,6 +53,47 @@ public class PrettySeekBar extends View {
         return Math.min(getWidth(), getHeight()) * 0.32f;
     }
 
+    // Angle is clockwise from twelve. Use the same contour for drawing and hit testing.
+    private float radiusAt(double angle) {
+        if (!distortCircles) return radius();
+        double scale = 1 + 0.032 * Math.cos(2 * angle + 0.6)
+                + 0.043 * Math.sin(3 * angle + 1.1);
+        return (float) (radius() * scale);
+    }
+
+    private static final int SEGMENTS = 120;
+
+    private void trace(Path path, float progress) {
+        path.rewind();
+        path.moveTo(0, -radiusAt(0));
+        int count = (int) Math.ceil(progress * SEGMENTS);
+        for (int i = 1; i <= count; i++) {
+            double angle = 2 * Math.PI * Math.min(progress, i / (double) SEGMENTS);
+            float r = radiusAt(angle);
+            path.lineTo(r * (float) Math.sin(angle), -r * (float) Math.cos(angle));
+        }
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        super.onSizeChanged(w, h, oldW, oldH);
+        if (distortCircles) {
+            trace(outline, 1f);
+            outline.close();
+        }
+    }
+
+    private void drawLayer(Canvas canvas, float scale) {
+        if (distortCircles) {
+            canvas.save();
+            canvas.scale(scale, scale);
+            canvas.drawPath(outline, paint);
+            canvas.restore();
+        } else {
+            canvas.drawCircle(0, 0, radius() * scale, paint);
+        }
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         long now = SystemClock.uptimeMillis();
@@ -57,27 +103,37 @@ public class PrettySeekBar extends View {
         float stroke = Math.min(6 * density, r * 0.08f);
         // Three seconds in, three seconds out. Keep the touch target stationary.
         float breath = (float) (0.5 - 0.5 * Math.cos((now - breathStart) * Math.PI / 3000));
+        canvas.save();
+        canvas.translate(cx, cy);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(outerColor);
         paint.setAlpha(45);
-        canvas.drawCircle(cx, cy, r * (1.06f + 0.17f * breath), paint);
+        drawLayer(canvas, 1.06f + 0.17f * breath);
         paint.setColor(innerColor);
-        canvas.drawCircle(cx, cy, r * (0.76f + 0.16f * breath), paint);
+        drawLayer(canvas, 0.76f + 0.16f * breath);
 
         float progress = progressAt(now);
-        ring.set(cx - r, cy - r, cx + r, cy + r);
+        ring.set(-r, -r, r, r);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(stroke);
         paint.setColor(outerColor);
         paint.setAlpha(65);
-        canvas.drawOval(ring, paint);
+        if (distortCircles) canvas.drawPath(outline, paint);
+        else canvas.drawOval(ring, paint);
         paint.setColor(outerColor);
-        canvas.drawArc(ring, -90, 360 * progress, false, paint);
+        if (distortCircles) {
+            trace(arc, progress);
+            canvas.drawPath(arc, paint);
+        } else {
+            canvas.drawArc(ring, -90, 360 * progress, false, paint);
+        }
         double angle = progress * 2 * Math.PI;
         paint.setStyle(Paint.Style.FILL);
-        canvas.drawCircle(cx + r * (float) Math.sin(angle), cy - r * (float) Math.cos(angle),
+        float tip = radiusAt(angle);
+        canvas.drawCircle(tip * (float) Math.sin(angle), -tip * (float) Math.cos(angle),
                 stroke * (tracking ? 1.6f : 1.1f), paint);
 
+        canvas.restore();
         if (!isInEditMode()) {
             if (android.os.Build.VERSION.SDK_INT >= 16) postInvalidateOnAnimation();
             else postInvalidateDelayed(16);
@@ -132,7 +188,7 @@ public class PrettySeekBar extends View {
         double distance = Math.hypot(dx, dy);
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
-            if (!mEnabled || !isEnabled() || Math.abs(distance - radius()) > 24 * density)
+            if (!mEnabled || !isEnabled() || Math.abs(distance - radiusAt(Math.atan2(dx, -dy))) > 24 * density)
                 return false;
             initialFraction = fraction = getProgressFraction();
             tracking = true;

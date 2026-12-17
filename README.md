@@ -50,6 +50,8 @@ dependencies {
     pretty:innerCircleFillColor="#FFFFFF" />
 ```
 
+Circles are round by default. Add `pretty:distortCircles="true"` to the view for the sample’s slightly irregular outline. The breathing layers, progress arc, and touch target follow the same shape.
+
 ### Drive the progress arc
 
 For a standalone timer, set the duration in seconds (default 100). Pausing the arc leaves the breathing animation running.

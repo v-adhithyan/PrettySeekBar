@@ -18,7 +18,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:id="@+id/prettySeekBar"
-        pretty:outerCircleFillColor="@color/colorAccent"
+        pretty:distortCircles="true"
+        pretty:outerCircleFillColor="@color/white"
         pretty:innerCircleFillColor="#FFFFFF"
         />
 
