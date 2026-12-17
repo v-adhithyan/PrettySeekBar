@@ -1,15 +1,26 @@
 <h1 align="center">PrettySeekBar</h1>
-<h4 align="center"r>Android library</h4>
+<h4 align="center">Android library</h4>
 
 <p align="center">
 <a target="_blank" href="https://jitpack.io/#v-adhithyan/PrettySeekBar"><img src="https://jitpack.io/v/v-adhithyan/PrettySeekBar.svg"/></a>
  </p>
 
+PrettySeekBar is a circular Android seek bar for audio players and timers. Drag around the ring to seek, or let it track playback.
 
+## 2016 vs. 2026
 
-Simple, minimalistic circular seekbar library with animation for android, inspired from analog clock. It can be used for stopwatches and audio players. Free and Open source.
+![The 2016 clock hand on the left and the 2026 breathing circles with a clockwise progress arc on the right](screen-capture/comparison.gif)
 
-# Run the sample
+The idea came from Headspace’s meditation player. The [original 2016 demo](screen-capture/demo.gif) used a moving clock hand. Ten years later, the Java custom view still draws the dial on an Android Canvas, but the breathing animation and playback progress now run independently.
+
+| Feature | 2016 | 2026 |
+| --- | --- | --- |
+| Breathing | Each redraw changed the radius by one pixel. Dragging triggered extra redraws and sped up the pulse. | A cosine curve uses elapsed time to expand for three seconds and contract for three seconds, easing into each turn. |
+| Progress | A hand pointed from the center to the current position. | An arc fills clockwise from twelve o’clock. Its tip marks the current position. |
+| Seeking | The view searched 360 points for one close to your finger. | The ring stays still as the circles breathe. The view uses `atan2` to turn a tap or drag into an angle. |
+| Audio sync | The demo assumed a 60-second track and counted time separately from the player. | The arc and elapsed time follow the player’s actual position and track duration. |
+
+## Run the sample
 
 Open the repository root in Android Studio with Android SDK Platform 36 installed.
 Use the Gradle wrapper with Android Studio’s bundled JDK 25 or JDK 21 and let Gradle sync.
@@ -17,93 +28,50 @@ Select `PrettySeekBar_sampleapp`, choose a device or emulator running API 19 or 
 
 To build from the command line, run `./gradlew :PrettySeekBar_sampleapp:assembleDebug`.
 
-# Demo
+## Use the updated library
 
-![sample screenshot](https://raw.githubusercontent.com/v-adhithyan/PrettySeekBar/master/screen-capture/demo.gif)
+The original JitPack dependency (`com.github.v-adhithyan:PrettySeekBar:v1.0`) refers to the 2016 version. To use the 2026 animation, include the `PrettySeekBar_library` module from this checkout and add it to your app’s dependencies as the sample does.
 
-# Usage
-This library is currently available only via jitpack. To add this library to your project, do the following changes: <br>
-
-<b>Step 1:</b> Add it in your root build.gradle at the end of repositories.
 ```groovy
-allprojects {
-	 repositories {
-	   ...
-    maven { url "https://jitpack.io" }
-  }
+dependencies {
+    implementation project(':PrettySeekBar_library')
 }
 ```
-<br>
 
-<b>Step 2:</b> Add the dependency.
-```groovy
-dependencies{
- ...
- compile 'com.github.v-adhithyan:PrettySeekBar:v1.0'
-}
-```
-<br>
+### Add the view
 
-<b>Step 3:</b> Sync project with gradle files. <br>
-
-<b>Step 4:</b> In your layout file,add a xml namespace (<xmlns:pretty>) for the PrettySeekBar within the top parent. <br>
-  ```xml
-xmlns:pretty="http://schemas.android.com/apk/res-auto"
-  ```
-  <br>
-
-  Now add the following code:
-  ```xml
+```xml
 <com.avtechlabs.prettyseekbar.PrettySeekBar
-     android:layout_width="match_parent"
-     android:layout_height="match_parent"
-     pretty:outerCircleFillColor="replace with the color you want, default is black"
-     pretty:innerCircleFillColor="replace with the color you want, default is white"
-/>
-  ```
-Voila, PrettySeekBar is now added to your project.
-
-##Operations
-
-You can avail the following functions of PrettySeeBar activity java file.
-
-* Set maxProgress in seconds. (Default is 100)
-```java
-prettySeekBar.setMaxProgress(seconds);
+    xmlns:pretty="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/prettySeekBar"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    pretty:outerCircleFillColor="#009688"
+    pretty:innerCircleFillColor="#FFFFFF" />
 ```
 
-* The clock starts zooming in and out, once added to layout. To animate clock hand, call the following:
+### Drive the progress arc
+
+For a standalone timer, set the duration in seconds (default 100). Pausing the arc leaves the breathing animation running.
+
 ```java
-prettySeekBar.makeProgress();
+PrettySeekBar dial = findViewById(R.id.prettySeekBar);
+dial.setMaxProgress(60);
+dial.makeProgress();
+// Call dial.pauseProgress() to pause and dial.makeProgress() to resume.
 ```
 
-* To pause moving clock hand, call:
+For audio, call `setProgressFraction()` on the UI thread as playback advances. Pass a value from 0 to 1. This disables the standalone timer.
+
 ```java
-prettySeekBar.pauseProgress();
+dial.setProgressFraction(player.getCurrentPosition() / (float) player.getDuration());
 ```
 
-* Implement an listener and override onProgressChanged method to get the current progress seeked by user.
-```java
-prettySeekBar.setOnPrettySeekBarChangeListener(new PrettySeekBar.OnPrettySeekBarChangeListener() {
-        @Override
-        public void onProgressChanged(PrettySeekBar prettySeekBar, int progress, boolean touched) {
-            //your logic
-        }
+The [sample activity](PrettySeekBar_sampleapp/src/main/java/com/avtechlabs/prettyseekbardemo/MainActivity.java) uses `OnPrettySeekBarChangeListener` to pause playback when a drag starts, preview the time while dragging, and seek on release. Playback resumes only if it was playing before the gesture.
 
-        @Override
-        public void onStartTrackingTouch(PrettySeekBar seekBar) {
-		//currently the logic added here is not supported.
-        }
-
-        @Override
-        public void onStopTrackingTouch(PrettySeekBar seekBar) {
-		//currently the logic added here is not supported.
-        }
-});
-```
-# Author
+## Author
 * Adhithyan V
 
-# License
+## License
 
-This project is released under MIT license. See [license file](https://github.com/v-adhithyan/PrettySeekBar/blob/master/LICENSE.md) for more info.
+This project is released under MIT license. See [license file](LICENSE.md) for more info.
